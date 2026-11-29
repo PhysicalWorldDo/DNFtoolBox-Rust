@@ -23,6 +23,22 @@ use toolbox_core::{CoreError, NativeAction, Request, Response, Service};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+fn is_weapons_external_link(url: &url::Url) -> bool {
+    if url.scheme() != "https"
+        || url.port().is_some()
+        || !url.username().is_empty()
+        || url.password().is_some()
+    {
+        return false;
+    }
+    match url.host_str() {
+        Some("pan.baidu.com") => true,
+        Some("www.bilibili.com") => url.path().starts_with("/video/"),
+        Some("space.bilibili.com") => matches!(url.path(), "/492488982" | "/492488982/"),
+        _ => false,
+    }
+}
+
 #[derive(Clone)]
 struct DownloadTask {
     snapshot: Value,
@@ -895,7 +911,12 @@ pub fn run() -> Result<(), String> {
             let window = tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
                 .data_directory(profile)
                 .on_navigation(|url| url.scheme() == "tauri" && url.host_str() == Some("localhost") || matches!(url.scheme(), "http" | "https") && url.host_str() == Some("tauri.localhost"))
-                .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
+                .on_new_window(|url, _| {
+                    if is_weapons_external_link(&url) {
+                        let _ = native::open(std::ffi::OsStr::new(url.as_str()));
+                    }
+                    tauri::webview::NewWindowResponse::Deny
+                })
                 .build()?;
             if let Ok(Some(monitor)) = window.current_monitor() {
                 let scale = monitor.scale_factor();
@@ -1049,6 +1070,35 @@ fn headless(arguments: Arguments, workspace: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn weapons_links_open_only_expected_https_destinations() {
+        for address in [
+            "https://pan.baidu.com/s/example?pwd=abcd",
+            "https://www.bilibili.com/video/BV1Bx411c7km",
+            "https://space.bilibili.com/492488982/",
+        ] {
+            assert!(
+                is_weapons_external_link(&url::Url::parse(address).unwrap()),
+                "{address}"
+            );
+        }
+        for address in [
+            "http://pan.baidu.com/s/example",
+            "https://pan.baidu.com.example.com/s/example",
+            "https://pan.baidu.com:8443/s/example",
+            "https://name@pan.baidu.com/s/example",
+            "https://www.bilibili.com/account/",
+            "https://space.bilibili.com/1024",
+            "file:///C:/Windows/explorer.exe",
+        ] {
+            assert!(
+                !is_weapons_external_link(&url::Url::parse(address).unwrap()),
+                "{address}"
+            );
+        }
+    }
+
     #[test]
     fn embedded_chrome_keeps_native_resize_and_shadow_without_a_caption() {
         let config: tauri::Config =

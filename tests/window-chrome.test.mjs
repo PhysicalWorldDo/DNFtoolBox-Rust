@@ -87,6 +87,20 @@ test('scrolling changes only the title contrast state and restores the transpare
   assert.equal(ui.node('surface').innerHTML, 'current editable surface');
 });
 
+test('the 万界武器 route embeds the public site within the toolbox', async () => {
+  const ui = await app();
+  assert.doesNotMatch(ui.node('surface').innerHTML, /<iframe/);
+  assert.match(ui.node('main-nav').innerHTML, /data-page="weapons"[^>]+aria-label="万界武器"/);
+  vm.runInContext("go('weapons')", ui.context);
+  assert.equal(ui.node('surface').attributes['aria-label'], '万界武器');
+  const site = 'https://phytools.cn/DNFMultiverseWeapons/';
+  const frame = ui.node('surface').innerHTML;
+  assert.ok(frame.includes(`src="${site}"`));
+  assert.match(frame, /sandbox="allow-scripts allow-same-origin allow-popups"/);
+  const config = JSON.parse(await readFile(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8'));
+  assert.ok(config.app.security.csp.split('; ').includes(`frame-src ${site}`));
+});
+
 test('close buttons retain task confirmation and send cancelTasks only after confirmation', async () => {
   const ui = await app({busy: true});
   ui.click('requestClose');

@@ -3,10 +3,11 @@ import {createState, applyBootstrap, applyPreferences, applyEvent, isActive, pri
 
 const bridge = createBridge();
 const state = createState();
-const pages = {home: ['首页', 'home', '首页'], library: ['工具库', 'grid', '工具库'], updates: ['更新', 'download', '安装与更新'], settings: ['设置', 'settings', '设置'], about: ['关于', 'info', '关于']};
+const pages = {home: ['首页', 'home', '首页'], library: ['工具库', 'grid', '工具库'], weapons: ['万界武器', 'sword', '万界武器'], updates: ['更新', 'download', '安装与更新'], settings: ['设置', 'settings', '设置'], about: ['关于', 'info', '关于']};
 const art = {dnf_palette_prism: {file: 'prism.webp', english: 'Palette Prism'}, rep_player: {file: 'reel.webp', english: 'Replay Player'}, dnf_avatar_studio: {file: 'tailoring-atelier.webp', english: 'Schrödinger’s Atelier'}, dnf_skill_prism: {file: 'skill-dye-workshop.webp', english: 'Skill Dye Workshop'}};
 const paths = {
   home: 'M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z', grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  sword: 'm7 14 11-11h3v3L10 17m-5-5 7 7m-6-4-3 3 3 3 3-3',
   download: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4', settings: 'm9 3 1-1h4l1 3 2 1 3-.3 2 3-2 2v2l2 2-2 3-3-.3-2 1-1 3h-4l-1-3-2-1-3 .3-2-3 2-2v-2l-2-2 2-3 3 .3 2-1z M15.3 12a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 0 1 6.6 0z',
   info: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M12 11v6m0-10v.3', search: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0z M16 16l5 5',
   right: 'm9 5 7 7-7 7', open: 'M7 17 18 6M8 6h10v10', close: 'm6 6 12 12M18 6 6 18', more: 'M5 12h.3M12 12h.3m6.7 0h.3', play: 'm8 4 12 8-12 8z',
@@ -78,7 +79,7 @@ function syncChrome() {
     const [label, glyph, title] = pages[key];
     return `<button class="nav-btn" data-page="${key}" title="${title}" aria-label="${title}" ${ui.page === key ? 'aria-current="page"' : ''}>${icon(glyph, 21)}${key === 'updates' && updates().length ? `<span class="nav-badge" aria-hidden="true">${updates().length}</span>` : ''}<span>${label}</span></button>`;
   };
-  $('main-nav').innerHTML = ['home', 'library', 'updates'].map(nav).join('');
+  $('main-nav').innerHTML = ['home', 'library', 'weapons', 'updates'].map(nav).join('');
   $('utility-nav').innerHTML = ['settings', 'about'].map(nav).join('');
   $('app-version').textContent = state.toolbox.version ? version(state.toolbox.version) : '正在载入';
   $('catalog-source').dataset.source = state.catalog.source;
@@ -394,10 +395,19 @@ function render() {
   const focus = rememberFocus();
   selectedTool();
   syncChrome();
+  const surface = $('surface');
   const views = {home: renderHome, library: renderLibrary, updates: renderUpdates, settings: renderSettings, about: renderAbout};
-  const html = ui.loading || !state.sessionId ? connectionState() : views[ui.page]();
-  if (ui.page === 'home' && $('surface').firstElementChild?.classList.contains('hero')) syncHomeSurface(html);
-  else $('surface').innerHTML = html;
+  if (ui.loading || !state.sessionId) {
+    surface.innerHTML = connectionState();
+  } else if (ui.page === 'weapons') {
+    if (surface.firstElementChild?.id !== 'weapons-frame') {
+      surface.innerHTML = '<iframe id="weapons-frame" title="万界武器" src="https://phytools.cn/DNFMultiverseWeapons/" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>';
+    }
+  } else {
+    const html = views[ui.page]();
+    if (ui.page === 'home' && surface.firstElementChild?.classList.contains('hero')) syncHomeSurface(html);
+    else surface.innerHTML = html;
+  }
   if (ui.modal) renderModal();
   if (!active?.isConnected) restoreFocus(focus);
 }

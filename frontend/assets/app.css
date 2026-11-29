@@ -43,11 +43,21 @@
 .shell[data-window-active=false] .wordmark,.shell[data-window-active=false] .window-controls{color:#a6acb7}
 .shell[data-window-active=false] .window-controls button{color:inherit}
 .brand-mark{height:64px;border-bottom:0}
+.nav-btn{padding-inline:4px}
 .shell[data-view=home] .app-header{margin-bottom:calc(-1 * var(--titlebar-height));background:linear-gradient(180deg,#05070dcc,transparent);color:#f1f2f4}
 .shell[data-view=home][data-scrolled=true] .app-header{background:var(--bg)}
 .shell[data-view=home] .hero{height:clamp(418px,calc(44vh + var(--titlebar-height)),606px);padding-top:calc(var(--titlebar-height) + 22px)}
 .shell[data-view=home] #notice:not(:empty){padding-top:var(--titlebar-height)}
 .shell[data-view=home] .connection-state,.shell[data-view=home] .home-empty{padding-top:calc(var(--titlebar-height) + 42px)}
+.shell[data-view=weapons]{height:100vh}
+.shell[data-view=weapons] #surface{display:flex;flex-direction:column;min-height:0}
+.shell[data-view=weapons] .app-footer{display:none}
+#weapons-frame{flex:1;min-height:0;width:100%;border:0}
+@media(min-width:561px) and (max-height:480px){
+  .brand-mark{height:54px;margin-bottom:8px}
+  .rail nav{gap:4px}
+  #utility-nav{padding:10px 0 8px}
+}
 @media(max-width:1000px){
   .app-header{gap:12px}
   .shell[data-view=home] .hero{height:426px}
@@ -62,6 +72,7 @@
   .shell[data-view=home] .hero-img{object-fit:cover;object-position:65% center}
 }
 @media(max-width:560px){
+  .nav-btn{width:calc(100% / 6);padding-inline:0}
   .app-header{padding-left:16px;gap:8px}
   .wordmark{gap:0}
   .wordmark strong{font-size:14px}
