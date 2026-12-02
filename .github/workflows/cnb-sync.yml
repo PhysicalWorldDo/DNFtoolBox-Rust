@@ -1,0 +1,43 @@
+name: Synchronize release to CNB
+run-name: CNB sync · ${{ inputs.source_repo }}@${{ inputs.tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_repo:
+        description: 'Single GitHub repository under PhysicalWorldDo'
+        type: string
+        default: PhysicalWorldDo/DNFtoolBox-Rust
+        required: true
+      tag:
+        description: 'Published stable release tag (vX.Y.Z)'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sync-cnb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    steps:
+      - name: Check out synchronization script
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Synchronize the specified release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CNB_TRIGGER_TOKEN: ${{ secrets.CNB_TRIGGER_TOKEN }}
+          CNB_SYNC_TOKEN: ${{ secrets.CNB_SYNC_TOKEN }}
+          SOURCE_REPO: ${{ inputs.source_repo }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: node scripts/sync-cnb.mjs --repo "$SOURCE_REPO" --tag "$RELEASE_TAG"

@@ -104,3 +104,32 @@ jobs:
           $zip = Get-Item -LiteralPath "release-assets/PhysicalWorldToolbox-$version-win-x64.zip"
           gh release create $env:RELEASE_TAG $zip.FullName --repo $env:GITHUB_REPOSITORY --verify-tag --title $env:RELEASE_TAG --generate-notes
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  sync-cnb:
+    if: inputs.release_tag != ''
+    needs: [build, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    permissions:
+      contents: read
+    steps:
+      - name: Check out released source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.build.outputs.source_sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Synchronize this release to CNB
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CNB_TRIGGER_TOKEN: ${{ secrets.CNB_TRIGGER_TOKEN }}
+          CNB_SYNC_TOKEN: ${{ secrets.CNB_SYNC_TOKEN }}
+          SOURCE_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: node scripts/sync-cnb.mjs --repo "$SOURCE_REPO" --tag "$RELEASE_TAG"

@@ -43,4 +43,8 @@ pwsh -File scripts/package.ps1
 
 发布前同步 `src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json` 和 `Cargo.lock` 中的应用版本，提交并推送源码，再为该提交推送同版本的 `vX.Y.Z` 标签。运行工作流时填入该标签。Actions 会检出标签源码，运行 Rust 与前端测试，构建 Windows x64 便携 ZIP，并将该产物发布到对应的 Release。
 
+GitHub Release 的附件全部上传完成后，工作流自动触发 CNB Code Import，按本次仓库和 Tag 同步源码、发布说明及同一份附件，并等待 CNB 流水线完成。仓库需配置 GitHub Actions Secrets：`CNB_TRIGGER_TOKEN` 用于触发和查询 Code Import 流水线，`CNB_SYNC_TOKEN` 用于云端源码及 Release 迁移。同步器代码固定在 `scripts/sync-cnb.mjs` 中已验证的提交。同步失败会使同步任务失败，GitHub 已发布的附件会保留。
+
+需要补同步时，打开 **Actions → Synchronize release to CNB → Run workflow**，填入 `source_repo`（单个 `PhysicalWorldDo/仓库名`）与 `tag`（`vX.Y.Z`）。该入口复用相同的指定版本流程，已存在且名称、大小和 SHA-256 一致的 CNB 附件会跳过，内容不同的同名附件会报错。
+
 本项目沿用 [GPL-3.0 许可证](LICENSE)。
