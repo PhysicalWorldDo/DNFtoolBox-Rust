@@ -78,7 +78,7 @@ test('a new host session gets its own first-entry check', async () => {
   assert.equal(ui.calls.filter(call => call.method === 'catalog.refresh').length, 2);
 });
 
-test('checking the toolbox uses GitHub release metadata independently of the tool catalog', async () => {
+test('checking the toolbox uses release metadata independently of the tool catalog', async () => {
   const ui = await app('#settings');
   await vm.runInContext(`handleAction({dataset: {act: 'self-check'}})`, ui.context);
   await ui.settle();

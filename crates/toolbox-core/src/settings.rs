@@ -50,12 +50,13 @@ impl Settings {
         if !raw.is_object() {
             return Err(CoreError::invalid("app.json 必须为对象"));
         }
-        let defaults = json!({"name":"物理世界的工具箱","indexUrl":INDEX_URL,"channel":"stable","githubProxy":{"enabled":true,"urls":PROXIES},"suppressDirectoryWarning":false});
+        let defaults = json!({"name":"物理世界的工具箱","indexUrl":INDEX_URL,"downloadSource":"auto","channel":"stable","githubProxy":{"enabled":true,"urls":PROXIES},"suppressDirectoryWarning":false});
         for (key, value) in defaults.as_object().unwrap() {
             if raw.get(key).is_none() {
                 raw[key] = value.clone();
             }
         }
+        raw["downloadSource"] = json!(crate::DownloadSource::from_settings(&raw).as_str());
         let old_index = raw["indexUrl"].as_str().unwrap_or(INDEX_URL).to_string();
         if old_index == "https://github.com/PhysicalWorldDo/DNFTOOLBOX-Registry/raw/refs/heads/main/index.json" || old_index.replace('\\', "/").ends_with("/examples/remote-index/index.json") && !Path::new(&old_index).exists() { raw["indexUrl"] = json!(INDEX_URL); }
         if !raw["githubProxy"].is_object() {
@@ -85,6 +86,9 @@ impl Settings {
     pub fn index_url(&self) -> &str {
         self.raw["indexUrl"].as_str().unwrap_or(INDEX_URL)
     }
+    pub fn download_source(&self) -> crate::DownloadSource {
+        crate::DownloadSource::from_settings(&self.raw)
+    }
     pub fn update(&mut self, workspace: &Path, patch: &Value) -> CoreResult<()> {
         let object = patch
             .as_object()
@@ -92,6 +96,13 @@ impl Settings {
         let mut candidate = self.raw.clone();
         for (key, value) in object {
             match key.as_str() {
+                "downloadSource"
+                    if value
+                        .as_str()
+                        .is_some_and(|v| ["auto", "cnb", "github"].contains(&v)) =>
+                {
+                    candidate[key] = value.clone();
+                }
                 "name" | "indexUrl" | "channel"
                     if value.as_str().is_some_and(|v| !v.trim().is_empty()) =>
                 {

@@ -488,11 +488,12 @@ impl Service {
                 && op.active()
                 && op.request["source"] == state.settings.index_url()
                 && op.request["channel"] == state.settings.channel()
+                && op.request["downloadSource"] == state.settings.download_source().as_str()
         }) {
             return Ok(json!({"operationId":operation.id}));
         }
         let settings = state.settings.clone();
-        let request = json!({"reason":params["reason"],"source":settings.index_url(),"channel":settings.channel()});
+        let request = json!({"reason":params["reason"],"source":settings.index_url(),"channel":settings.channel(),"downloadSource":settings.download_source().as_str()});
         let (id, cancel) =
             self.create_operation(&mut state, "refresh", request, None, None, vec![])?;
         let service = Arc::clone(self);
@@ -511,6 +512,7 @@ impl Service {
                     let mut state = service.state.lock().unwrap();
                     if state.settings.index_url() != settings.index_url()
                         || state.settings.channel() != settings.channel()
+                        || state.settings.download_source() != settings.download_source()
                     {
                         return Err(CoreError::new(
                             "STALE_REVISION",
@@ -538,9 +540,15 @@ impl Service {
             );
             if let Err(error) = &result {
                 let mut state = service.state.lock().unwrap();
-                state.catalog.error = Some(error.message.clone());
-                let view = service.catalog_view(&state);
-                service.emit_locked(&mut state, "catalog.changed", view);
+                if error.code != "STALE_REVISION"
+                    && state.settings.index_url() == settings.index_url()
+                    && state.settings.channel() == settings.channel()
+                    && state.settings.download_source() == settings.download_source()
+                {
+                    state.catalog.error = Some(error.message.clone());
+                    let view = service.catalog_view(&state);
+                    service.emit_locked(&mut state, "catalog.changed", view);
+                }
             }
             service.finish_operation(&operation_id, result);
         });
@@ -1023,8 +1031,20 @@ impl Service {
             .filter_map(|child| child["toolId"].as_str().map(str::to_string))
             .collect();
         state.catalog.recovery.extend(child_recovery);
-        let view = self.catalog_view(&state);
-        self.emit_locked(&mut state, "catalog.changed", view);
+        let obsolete_refresh = state.operations.get(id).is_some_and(|op| {
+            op.kind == "refresh"
+                && (op
+                    .error
+                    .as_ref()
+                    .is_some_and(|error| error.code == "STALE_REVISION")
+                    || op.request["source"] != state.settings.index_url()
+                    || op.request["channel"] != state.settings.channel()
+                    || op.request["downloadSource"] != state.settings.download_source().as_str())
+        });
+        if !obsolete_refresh {
+            let view = self.catalog_view(&state);
+            self.emit_locked(&mut state, "catalog.changed", view);
+        }
         drop(state);
         self.prune_operations();
     }

@@ -1,5 +1,22 @@
 # Windows x64 本地发行验收
 
+## 0.4.7 CNB 下载源
+
+2026-12-02，新增自动、CNB、GitHub 下载源设置。101 项 Rust 测试、64 项前端测试通过；包含旧设置兼容、源切换时的过期刷新、无效镜像清单回退、安装包 SHA-256 失败回退和未检查更新时的发布页选择。`scripts/package.ps1 -Test` 完成 Windows x64 Release 构建与 PE 依赖检查。
+
+Codex 内置浏览器验证了三种下载源保存、重新载入后的持久化、恢复默认值和 CNB 模式下空 GitHub 代理列表的保存。桌面与 640 像素视口无横向溢出，浏览器控制台没有 error/warn。请求记录确认保存的是 `settings.update.patch.downloadSource`。
+
+实际发行 EXE 在 E 盘隔离工作区设置为 `downloadSource: "cnb"`，关闭 GitHub 代理后成功刷新出 23 个工具，目录状态 `fresh`、错误为空；本体更新检查匿名读到 CNB 的 v0.4.6、包大小 6,280,509 字节及正确 CNB 发布页。此时本地 v0.4.7 比已发布版本更新，因此不提供降级安装。
+
+同一隔离工作区通过实际发行 EXE 安装 `dnf_avatar_workbench` 0.4.0，下载源限定 CNB。1,844,403 字节安装包通过 SHA-256 校验并完成安装，任务 `succeeded`、安装版本 0.4.0、错误为空。验收没有启动该工具。
+
+ZIP 根目录唯一的 EXE 与单独交付的 EXE 校验一致。
+
+| 文件 | 字节数 | SHA-256 |
+| --- | ---: | --- |
+| `dist/PhysicalWorldToolbox.exe` | 15,526,912 | `9113a8ddb51e6bced12a9f12493e0112b9772065d3a6099913f20743d3afff6a` |
+| `dist/PhysicalWorldToolbox-0.4.7-win-x64.zip` | 6,329,000 | `b1fb6f052b994f61c7751bb83c73a55efb8f42bac89cf1a1a6c6c17e14ea5000` |
+
 ## 0.4.1 化裁间从 2.0.4 更新到 2.2.0
 
 2026-11-22，构建源码 `7be8958`。使用[化裁间正式发行包](https://github.com/PhysicalWorldDo/DNF-Avatar-Studio/releases/tag/v2.2.0)和[发布时的 Registry 清单](https://raw.githubusercontent.com/PhysicalWorldDo/DNFTOOLBOX-Registry/2929c7ed5aeb31dfe8130d3a14b19287d7cd32c1/tools/dnf_avatar_studio.json)。2.2.0 ZIP 为 6,727,442 字节，SHA-256 为 `28505318f0844dde6f33ca7dcdae0828d34335162f682264512863e0a4882627`。包内通过顶层 `version` 标明版本，入口为 `bin/run.cmd`。

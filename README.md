@@ -4,11 +4,13 @@ Windows x64 桌面工具箱。Rust 管理工具目录、下载、安装和启动
 
 ## 下载与更新
 
-下载 `PhysicalWorldToolbox-<版本>-win-x64.zip`，将其中的 `PhysicalWorldToolbox.exe` 解压到有写入权限的目录后打开。[GitHub Releases](https://github.com/PhysicalWorldDo/DNFtoolBox-Rust/releases/latest)
+下载 `PhysicalWorldToolbox-<版本>-win-x64.zip`，将其中的 `PhysicalWorldToolbox.exe` 解压到有写入权限的目录后打开。[CNB Releases](https://cnb.cool/PhysicalWorldDo/DNFtoolBox-Rust/-/releases) · [GitHub Releases](https://github.com/PhysicalWorldDo/DNFtoolBox-Rust/releases/latest)
 
 便携版以 EXE 所在的目录为工作区，首次使用可在「安装与更新」获取工具列表。本体无需 Python，各工具使用自己安装包声明的入口。运行界面需要 [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
 
-在「安装与更新」或「设置」点击「检查本体更新」。程序查询 GitHub 的最新正式版，并校验 ZIP 的大小和 SHA-256。下载完成后，点击「应用更新并重启」并确认。更新器备份并替换工作区根目录的 `PhysicalWorldToolbox.exe`，保留 `config/`、`tools/` 和个人文件。新版无法正常启动时会恢复旧 EXE。
+在「设置 → 下载源」选择自动、CNB 或 GitHub。默认自动模式先访问 CNB；连接或安装包校验失败时回退 GitHub。此设置用于工具目录、工具安装包、图标和本体更新，GitHub 代理只影响 GitHub 连接。旧配置会自动使用自动模式，自定义目录地址与已安装工具继续保留。
+
+在「安装与更新」或「设置」点击「检查本体更新」。程序按下载源查询最新正式版，并校验 ZIP 的大小和 SHA-256。CNB 使用公开 Release 信息，客户端无需 Token。下载完成后，点击「应用更新并重启」并确认。更新器备份并替换工作区根目录的 `PhysicalWorldToolbox.exe`，保留 `config/`、`tools/` 和个人文件。新版无法正常启动时会恢复旧 EXE。
 
 在工具库点击工具右侧的图钉即可「固定到首页」。高亮图钉代表已固定，再点一次即可取消。首页轮播、卡片与版本动态都跟随固定名单；首次使用或取消最后一个固定项后，可从首页进入工具库挑选。
 

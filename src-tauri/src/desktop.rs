@@ -124,10 +124,31 @@ impl HostState {
         result
     }
     fn toolbox(&self) -> Value {
-        self.release.lock().unwrap().view(VERSION)
+        let mut view = self.release.lock().unwrap().view(VERSION);
+        let source = toolbox_core::DownloadSource::from_settings(&self.service.bootstrap()["settings"]);
+        let base = match source {
+            toolbox_core::DownloadSource::Cnb => Some(format!("{}/-/releases", release::CNB_PROJECT_URL)),
+            toolbox_core::DownloadSource::Github => Some(format!("{}/releases", release::PROJECT_URL)),
+            toolbox_core::DownloadSource::Auto if view["latestVersion"].is_null() =>
+                Some(format!("{}/-/releases", release::CNB_PROJECT_URL)),
+            _ => None,
+        };
+        if let Some(base) = base {
+            view["releaseUrl"] = json!(match view["latestVersion"].as_str() {
+                Some(version) => format!("{base}/tag/v{version}"),
+                None => base,
+            });
+        }
+        view
     }
     async fn check_update(&self) -> Result<Value, CoreError> {
-        let status = release::check().await?;
+        let settings = self.service.bootstrap()["settings"].clone();
+        let status = release::check(&settings).await?;
+        if toolbox_core::DownloadSource::from_settings(&self.service.bootstrap()["settings"])
+            != toolbox_core::DownloadSource::from_settings(&settings)
+        {
+            return Err(CoreError::new("STALE_REVISION", "下载源已变化，请重新检查本体更新。"));
+        }
         let view = status.view(VERSION);
         let mut current = self.release.lock().unwrap();
         *current = status;
@@ -449,7 +470,7 @@ impl HostState {
     fn resolve_action(&self, method: &str, params: &Value) -> Result<NativeAction, CoreError> {
         if method == "system.openLink" {
             let url = match params["target"].as_str() {
-                Some("release") => Some(self.release.lock().unwrap().page()),
+                Some("release") => self.toolbox()["releaseUrl"].as_str().map(str::to_owned),
                 Some("homepage") => Some(release::PROJECT_URL.into()),
                 Some("project") if params["toolId"].is_null() => Some(release::PROJECT_URL.into()),
                 Some("feedback") => Some(format!("{}/issues", release::PROJECT_URL)),
@@ -519,7 +540,7 @@ impl HostState {
         let Some(package) = self.release.lock().unwrap().package(version, VERSION) else {
             return Err(CoreError::new(
                 "NO_UPDATE",
-                "此版本没有可校验的 GitHub 更新包，请重新检查或查看发布页。",
+                "此版本没有可校验的更新包，请重新检查或查看发布页。",
             ));
         };
         self.verify_running_exe()?;
@@ -596,48 +617,12 @@ impl HostState {
             .user_agent(concat!("PhysicalWorldToolbox/", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|e| e.to_string())?;
-        let mut response = client
-            .get(&package.url)
-            .send()
-            .await
-            .and_then(reqwest::Response::error_for_status)
-            .map_err(|e| e.to_string())?;
-        if response
-            .content_length()
-            .is_some_and(|size| size != package.size)
-        {
-            return Err("更新包大小与 GitHub 发布记录不一致。".into());
-        }
-        let mut file = tokio::fs::File::create_new(&part)
-            .await
-            .map_err(|e| e.to_string())?;
+        let settings = self.service.bootstrap()["settings"].clone();
+        let candidates = download_candidates(&package.url, &settings);
         let result = async {
-            use tokio::io::AsyncWriteExt;
-            let mut done = 0;
-            let mut emitted = std::time::Instant::now();
-            while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())? {
-                if cancel.load(Ordering::Relaxed) {
-                    return Err("任务已取消。".into());
-                }
-                done += chunk.len() as u64;
-                if done > package.size {
-                    return Err("更新包大小与 GitHub 发布记录不一致。".into());
-                }
-                file.write_all(&chunk).await.map_err(|e| e.to_string())?;
-                if emitted.elapsed() >= Duration::from_millis(100) {
-                    self.change_download(id, json!({"doneBytes":done}));
-                    emitted = std::time::Instant::now();
-                }
-            }
-            if done != package.size {
-                return Err("更新包大小与 GitHub 发布记录不一致。".into());
-            }
-            file.sync_all().await.map_err(|e| e.to_string())?;
-            drop(file);
-            if cancel.load(Ordering::Relaxed) {
-                return Err("任务已取消。".into());
-            }
-            self.change_download(id, json!({"doneBytes":done,"stage":"verify"}));
+            release::download_package(&client, &candidates, &part, &package, &cancel,
+                |done| self.change_download(id, json!({"doneBytes":done}))).await?;
+            self.change_download(id, json!({"doneBytes":package.size,"stage":"verify"}));
             let workspace = self.service.workspace().to_path_buf();
             let id = id.to_owned();
             let archive = part.clone();
@@ -741,46 +726,7 @@ impl Drop for HandoffFlag<'_> {
 }
 
 fn download_candidates(url: &str, settings: &Value) -> Vec<String> {
-    let mut result = vec![];
-    let github = reqwest::Url::parse(url)
-        .ok()
-        .and_then(|url| url.host_str().map(str::to_owned))
-        .is_some_and(|host| {
-            [
-                "github.com",
-                "raw.githubusercontent.com",
-                "objects.githubusercontent.com",
-                "release-assets.githubusercontent.com",
-            ]
-            .contains(&host.as_str())
-        });
-    if github && settings["githubProxy"]["enabled"] == true {
-        if let Some(proxies) = settings["githubProxy"]["urls"].as_array() {
-            for proxy in proxies.iter().filter_map(Value::as_str) {
-                let encoded: String =
-                    url::form_urlencoded::byte_serialize(url.as_bytes()).collect();
-                let candidate = if proxy.contains("{encoded_url}") {
-                    proxy.replace("{encoded_url}", &encoded)
-                } else if proxy.contains("{url}") {
-                    proxy.replace("{url}", url)
-                } else {
-                    format!(
-                        "{}{url}",
-                        if proxy.ends_with('/') {
-                            proxy.to_owned()
-                        } else {
-                            format!("{proxy}/")
-                        }
-                    )
-                };
-                if !result.contains(&candidate) {
-                    result.push(candidate);
-                }
-            }
-        }
-    }
-    result.push(url.to_owned());
-    result
+    toolbox_core::source_candidates(url, settings)
 }
 
 #[tauri::command]
@@ -1070,6 +1016,27 @@ fn headless(arguments: Arguments, workspace: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn an_unchecked_release_page_tracks_the_selected_download_source() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../.work/host-tests")
+            .join(format!("source-pages-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(root.join("config")).unwrap();
+        fs::write(root.join("config/app.json"), r#"{"downloadSource":"cnb"}"#).unwrap();
+        let host = HostState::new(Service::open(&root, VERSION).unwrap(), None, false);
+        assert_eq!(host.snapshot()["toolbox"]["releaseUrl"],
+            format!("{}/-/releases", release::CNB_PROJECT_URL));
+        let link = host.resolve_action("system.openLink", &json!({"target":"release"})).unwrap();
+        assert!(matches!(link, NativeAction::OpenUrl(url) if url == format!("{}/-/releases", release::CNB_PROJECT_URL)));
+        let response = host.service.dispatch(Request {
+            v:1, id:"switch-source".into(), method:"settings.update".into(),
+            params:json!({"revision":1,"patch":{"downloadSource":"github"}}),
+        }).await;
+        assert!(response.ok);
+        assert_eq!(host.snapshot()["toolbox"]["releaseUrl"],
+            format!("{}/releases", release::PROJECT_URL));
+    }
 
     #[test]
     fn weapons_links_open_only_expected_https_destinations() {

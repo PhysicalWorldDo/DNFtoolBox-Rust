@@ -264,7 +264,7 @@ function renderUpdates() {
 
 function resetSettingsDraft() {
   if (!state.settings) return;
-  ui.settingsDraft = {enabled: Boolean(state.settings.githubProxy?.enabled), nodes: (state.settings.githubProxy?.urls || []).join('\n'), directoryWarning: !state.settings.suppressDirectoryWarning, channel: state.settings.channel || 'stable'};
+  ui.settingsDraft = {downloadSource: state.settings.downloadSource || 'auto', enabled: Boolean(state.settings.githubProxy?.enabled), nodes: (state.settings.githubProxy?.urls || []).join('\n'), directoryWarning: !state.settings.suppressDirectoryWarning, channel: state.settings.channel || 'stable'};
   ui.settingsBaseRevision = state.settings.revision;
   ui.settingsDirty = false;
 }
@@ -274,7 +274,7 @@ function renderSettings() {
   if (!ui.settingsDraft) resetSettingsDraft();
   const draft = ui.settingsDraft;
   const conflict = ui.settingsDirty && ui.settingsBaseRevision !== state.settings.revision;
-  return `<section class="page-wrap pz-page">${heading('设置', '管理下载连接、工作目录提示与工具箱本体。')}<section class="pz-section"><h2>下载与目录</h2>${conflict ? `<div class="settings-conflict" role="status">设置已在其他位置发生变化。保留当前草稿，或重新载入最新设置。 ${button('重新载入设置', 'reload-settings')}</div>` : ''}<form id="toolbox-settings" class="pz-form"><label class="pz-check"><span><b>启用 GitHub 下载代理</b><small>用于目录和安装包下载。节点按填写顺序尝试。</small></span><input type="checkbox" name="enabled" role="switch" ${draft.enabled ? 'checked' : ''}></label><label class="pz-field">代理节点 <small>每行一个 HTTP 或 HTTPS 地址</small><textarea name="nodes" rows="4" spellcheck="false" autocapitalize="off" ${draft.enabled ? '' : 'disabled'}>${esc(draft.nodes)}</textarea></label><label class="pz-field">发布通道<select name="channel"><option value="stable" ${draft.channel === 'stable' ? 'selected' : ''}>稳定版</option><option value="beta" ${draft.channel === 'beta' ? 'selected' : ''}>测试版</option></select></label><label class="pz-check"><span><b>打开时检查工作目录</b><small>目录与桌面、下载或游戏文件混用时显示提醒。</small></span><input type="checkbox" name="directoryWarning" role="switch" ${draft.directoryWarning ? 'checked' : ''}></label><p id="settings-message" class="settings-status" role="status">${esc(ui.settingsMessage)}</p><div class="pz-actions"><button class="button primary pz-btn" type="submit" ${ui.pending.has('settings') ? 'disabled' : ''}>${ui.pending.has('settings') ? '正在保存…' : '保存设置'}</button>${button('恢复默认值', 'proxy-defaults', {disabled: ui.pending.has('settings')})}<span class="settings-stamp">${ui.settingsDirty ? '有未保存的更改' : '已与本地设置同步'}</span></div></form></section><section class="pz-section"><h2>工具箱版本</h2>${selfUpdateBody()}</section><section class="pz-section"><h2>工作目录</h2><div class="pz-split"><div class="pz-grow"><b>便携工具箱工作区</b><p>${esc(state.directoryWarning?.workspace || '与工具箱主程序位于同一目录')}</p></div>${button('打开目录', 'workspace')}</div></section></section>`;
+  return `<section class="page-wrap pz-page">${heading('设置', '管理下载连接、工作目录提示与工具箱本体。')}<section class="pz-section"><h2>下载与目录</h2>${conflict ? `<div class="settings-conflict" role="status">设置已在其他位置发生变化。保留当前草稿，或重新载入最新设置。 ${button('重新载入设置', 'reload-settings')}</div>` : ''}<form id="toolbox-settings" class="pz-form"><label class="pz-field">下载源<select name="downloadSource"><option value="auto" ${draft.downloadSource === 'auto' ? 'selected' : ''}>自动（CNB 优先）</option><option value="cnb" ${draft.downloadSource === 'cnb' ? 'selected' : ''}>CNB</option><option value="github" ${draft.downloadSource === 'github' ? 'selected' : ''}>GitHub</option></select><small>自动优先使用 CNB，不可用时回退 GitHub。用于工具目录、工具安装包与本体更新。</small></label><label class="pz-check"><span><b>启用 GitHub 下载代理</b><small>仅用于 GitHub 连接。节点按填写顺序尝试。</small></span><input type="checkbox" name="enabled" role="switch" ${draft.enabled ? 'checked' : ''}></label><label class="pz-field">代理节点 <small>每行一个 HTTP 或 HTTPS 地址</small><textarea name="nodes" rows="4" spellcheck="false" autocapitalize="off" ${draft.enabled ? '' : 'disabled'}>${esc(draft.nodes)}</textarea></label><label class="pz-field">发布通道<select name="channel"><option value="stable" ${draft.channel === 'stable' ? 'selected' : ''}>稳定版</option><option value="beta" ${draft.channel === 'beta' ? 'selected' : ''}>测试版</option></select></label><label class="pz-check"><span><b>打开时检查工作目录</b><small>目录与桌面、下载或游戏文件混用时显示提醒。</small></span><input type="checkbox" name="directoryWarning" role="switch" ${draft.directoryWarning ? 'checked' : ''}></label><p id="settings-message" class="settings-status" role="status">${esc(ui.settingsMessage)}</p><div class="pz-actions"><button class="button primary pz-btn" type="submit" ${ui.pending.has('settings') ? 'disabled' : ''}>${ui.pending.has('settings') ? '正在保存…' : '保存设置'}</button>${button('恢复默认值', 'proxy-defaults', {disabled: ui.pending.has('settings')})}<span class="settings-stamp">${ui.settingsDirty ? '有未保存的更改' : '已与本地设置同步'}</span></div></form></section><section class="pz-section"><h2>工具箱版本</h2>${selfUpdateBody()}</section><section class="pz-section"><h2>工作目录</h2><div class="pz-split"><div class="pz-grow"><b>便携工具箱工作区</b><p>${esc(state.directoryWarning?.workspace || '与工具箱主程序位于同一目录')}</p></div>${button('打开目录', 'workspace')}</div></section></section>`;
 }
 
 function preparedUpdate(operation) {
@@ -292,7 +292,7 @@ function selfUpdateBody() {
   const staged = state.operations.find(operation => preparedUpdate(operation) && (!toolbox.checked || operation.version === toolbox.latestVersion));
   const downloading = state.operations.find(operation => operation.kind === 'toolboxUpdate' && isActive(operation));
   let action = selfCheckButton();
-  let status = toolbox.checked ? '暂无更新的正式版。' : '从 GitHub 检查本体版本。';
+  let status = toolbox.checked ? '暂无更新的正式版。' : '按下载源设置检查本体版本。';
   if (available) status = `发现新版 ${version(toolbox.latestVersion)}${toolbox.sizeBytes != null ? ` · ${bytes(toolbox.sizeBytes)}` : ''}`;
   if (staged) {
     status = `${version(staged.version)} 已下载并校验，等待确认。`;
@@ -304,8 +304,8 @@ function selfUpdateBody() {
     action += button(`下载 ${version(toolbox.latestVersion)}`, 'download-self', {className: 'primary', disabled: ui.pending.has('self-download')});
   }
   if (toolbox.releaseUrl) action += button('查看发布页', 'link', {id: 'release'});
-  if (ui.pending.has('self-check')) status = '正在查询 GitHub 上的本体版本…';
-  return `<div class="pz-split self-update"><div class="pz-grow"><b>工具箱本体 ${esc(version(toolbox.version))}</b><p role="status">${esc(status)}</p>${available && !toolbox.canDownload && !staged ? '<p>可从 GitHub 发布页手动下载。</p>' : ''}</div><div class="pz-actions">${action}</div></div>`;
+  if (ui.pending.has('self-check')) status = '正在查询本体版本…';
+  return `<div class="pz-split self-update"><div class="pz-grow"><b>工具箱本体 ${esc(version(toolbox.version))}</b><p role="status">${esc(status)}</p>${available && !toolbox.canDownload && !staged ? '<p>可从发布页手动下载。</p>' : ''}</div><div class="pz-actions">${action}</div></div>`;
 }
 
 function renderAbout() {
@@ -706,7 +706,7 @@ async function taskAction(id, action) {
 }
 
 function readSettingsDraft(form) {
-  ui.settingsDraft = {enabled: form.elements.enabled.checked, nodes: form.elements.nodes.value, directoryWarning: form.elements.directoryWarning.checked, channel: form.elements.channel.value};
+  ui.settingsDraft = {downloadSource: form.elements.downloadSource.value, enabled: form.elements.enabled.checked, nodes: form.elements.nodes.value, directoryWarning: form.elements.directoryWarning.checked, channel: form.elements.channel.value};
   ui.settingsDirty = true;
   ui.settingsMessage = '';
   const stamp = form.querySelector('.settings-stamp');
@@ -717,14 +717,14 @@ async function saveSettings(form) {
   readSettingsDraft(form);
   const draft = ui.settingsDraft;
   const urls = [...new Set(draft.nodes.split(/\r?\n/).map(value => value.trim()).filter(Boolean))];
-  if (draft.enabled && (!urls.length || urls.some(value => {try {return !['http:', 'https:'].includes(new URL(value).protocol);} catch {return true;}}))) {
+  if (draft.downloadSource !== 'cnb' && draft.enabled && (!urls.length || urls.some(value => {try {return !['http:', 'https:'].includes(new URL(value).protocol);} catch {return true;}}))) {
     ui.settingsMessage = '请输入至少一个有效的 HTTP 或 HTTPS 代理地址。';
     $('settings-message').textContent = ui.settingsMessage;
     form.elements.nodes.focus();
     return;
   }
   await run('settings', async () => {
-    state.settings = await bridge.dispatch('settings.update', {patch: {githubProxy: {enabled: draft.enabled, urls}, suppressDirectoryWarning: !draft.directoryWarning, channel: draft.channel}, revision: ui.settingsBaseRevision});
+    state.settings = await bridge.dispatch('settings.update', {patch: {downloadSource: draft.downloadSource, githubProxy: {enabled: draft.enabled, urls}, suppressDirectoryWarning: !draft.directoryWarning, channel: draft.channel}, revision: ui.settingsBaseRevision});
     resetSettingsDraft();
     ui.settingsMessage = '设置已保存。';
     toast('设置已保存。');
@@ -802,9 +802,10 @@ async function handleAction(element) {
     case 'proxy-defaults': return run('defaults', async () => {
       const defaults = await bridge.dispatch('settings.proxyDefaults');
       ui.settingsDraft.nodes = (Array.isArray(defaults) ? defaults : defaults.urls || defaults.githubProxy?.urls || []).join('\n');
+      ui.settingsDraft.downloadSource = 'auto';
       ui.settingsDraft.enabled = true;
       ui.settingsDirty = true;
-      ui.settingsMessage = '已填入默认节点，保存后生效。';
+      ui.settingsMessage = '已恢复自动下载源并填入默认节点，保存后生效。';
     });
     case 'dismiss-warning': ui.dismissedWarning = true; return renderNotice();
     case 'reconnect': closeModal(); return connect();

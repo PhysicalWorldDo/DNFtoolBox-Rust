@@ -31,7 +31,7 @@ let snapshot = {
     fixtureTool('dnf_music_detect', 'DNF 音乐识别', '音频工具', '1.0.0', '1.0.0', '识别与预览本地音乐资源。')
   ], categories: ['图像工具', '资源工具', '音频工具'], updateCount: 3, newInstallCount: 1, error: scenario === 'offline' ? '测试场景：网络不可用，继续显示上次缓存。' : null},
   preferences: {schemaVersion: 1, pinnedToolIds: ['empty', 'no-pins'].includes(scenario) ? [] : ['rep_player', 'dnf_skill_prism', 'dnf_avatar_studio'], lastSelectedToolId: 'dnf_palette_prism', revision: 1},
-  settings: {name: '物理世界的工具箱', indexUrl: 'https://example.invalid/test-only', channel: 'stable', githubProxy: {enabled: true, urls: ['https://example.invalid/proxy/']}, suppressDirectoryWarning: false, revision: 1},
+  settings: {name: '物理世界的工具箱', downloadSource: 'auto', indexUrl: 'https://example.invalid/test-only', channel: 'stable', githubProxy: {enabled: true, urls: ['https://example.invalid/proxy/']}, suppressDirectoryWarning: false, revision: 1},
   operations: [], toolbox: {version: '0.4.0', latestVersion: '0.4.0', hasUpdate: false, canDownload: false},
   about: {title: '物理世界的工具箱', author: '物理世界的欺骗', tagline: 'DNF 工具集', qqChannelUrl: 'https://pd.qq.com/s/g907v9hdc', qqChannelText: 'QQ频道:点击链接加入腾讯频道【物理世界的工具箱】：https://pd.qq.com/s/g907v9hdc', githubUrl: 'https://example.invalid/project', feedbackUrl: 'https://example.invalid/feedback', bilibiliUrl: 'https://example.invalid/author', sponsorQrs: [{id: 'weixin', title: '微信赞助', imageUrl: 'assets/sponsor-weixin.jpg'}, {id: 'zhifubao', title: '支付宝赞助', imageUrl: 'assets/sponsor-zhifubao.jpg'}], logs: []},
   directoryWarning: {show: false, message: '', workspace: 'E:\\UI 合同验收\\工具箱'}, capabilities: {install: true, launch: true, selfUpdate: true, cancel: true, openWorkspace: true}
@@ -64,10 +64,10 @@ async function dispatch(request) {
     case 'catalog.tool': result = snapshot.catalog.tools.find(tool => tool.id === params.toolId); break;
     case 'catalog.refresh': snapshot.catalog.checkedAt = new Date().toISOString(); emit('catalog.changed', snapshot.catalog); result = snapshot.catalog; break;
     case 'toolbox.checkUpdate':
-      if (scenario === 'offline') return {v: 1, id: request.id, ok: false, error: {code: 'NETWORK', message: '测试场景：无法查询 GitHub Releases。', retryable: true}};
+      if (scenario === 'offline') return {v: 1, id: request.id, ok: false, error: {code: 'NETWORK', message: '测试场景：无法查询发布源。', retryable: true}};
       result = {...snapshot.toolbox, checked: true};
       if (scenario === 'self-update') {
-        Object.assign(result, {latestVersion: '0.4.3', hasUpdate: true, canDownload: true, sizeBytes: 6400000, changelog: ['测试样本，来自 GitHub 正式版。'], releaseUrl: 'https://github.com/PhysicalWorldDo/DNFtoolBox-Rust/releases/tag/v0.4.3'});
+        Object.assign(result, {latestVersion: '0.4.3', hasUpdate: true, canDownload: true, sizeBytes: 6400000, changelog: ['测试样本，来自正式版发布源。'], releaseUrl: 'https://github.com/PhysicalWorldDo/DNFtoolBox-Rust/releases/tag/v0.4.3'});
       }
       emit('toolbox.changed', result);
       break;
