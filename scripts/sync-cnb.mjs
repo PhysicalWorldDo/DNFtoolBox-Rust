@@ -1,8 +1,8 @@
 import {parseArgs} from 'node:util';
 import {pathToFileURL} from 'node:url';
 
-// Pin the Code Import implementation verified for per-tag, incremental synchronization.
-export const CODE_IMPORT_SHA = '477f0264162d8d895b7492fa5bf106d00eb12bf3';
+// Pin the Code Import pipeline with reusable migration images and per-tag synchronization.
+export const CODE_IMPORT_SHA = '0c6117044cc383a4a8735efa7187818d116f976e';
 const CNB_API = 'https://api.cnb.cool/PhysicalWorldDo/code-import/-';
 
 export async function syncCnb({repo, tag}, {
